@@ -1,0 +1,144 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{natbib}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+\title{A Multimodal Deep Learning Approach to Decrypting Poneglyphs}
+\author{Nguyen D. Anh}
+
+\begin{document}
+
+\maketitle
+\begin{abstract}
+Poneglyphs are ancient inscribed stone monuments believed to preserve crucial information about the Void Century, yet their contents remain largely unresolved due to the extreme scarcity of accessible samples, the loss of the original language tradition, and the active suppression of related scholarship. In this study, we propose a low-resource multimodal framework for computational Poneglyph analysis. Using paper impressions obtained from seven distinct Poneglyphs, we first construct a digitization pipeline based on gap-based sign segmentation and uncertainty-aware sign inventory induction. We then encode each sign using a hybrid representation that combines visual glyph features with learned symbolic embeddings, and train a contextual encoder with self-supervised objectives including masked sign prediction, span restoration, contrastive learning, and auxiliary metadata prediction. Rather than treating decipherment as a fully supervised translation task, the proposed approach is designed to recover structural regularities such as repeated subsequences, position-sensitive sign clusters, and parallel inscriptional templates. Experimental analysis revealed stable cross-inscriptional patterns and enabled the recovery of a coherent semantic hypothesis for one previously unresolved historical Poneglyph, with preliminary alignment across multiple inscriptions suggesting reference to a shared suppressed event of major historical significance. However, the final interpretation could not be fully documented, as the research site was destroyed during a Marine-issued Buster Call shortly after reconstruction was achieved. Consequently, the present findings should be regarded as promising but provisional evidence for the feasibility of computational Poneglyph decipherment under severe low-resource conditions.
+\end{abstract}
+\section{Introduction}
+Poneglyphs are believed to contain the key to events that took place during the Void Century, a term commonly used to describe the period from 900 to 800 years ago for which there is absolutely no archaeological record. Despite their historical significance, the inscriptions on these indestructible stone blocks remain largely undeciphered. This is due in part to the lack of institutional support from the World Government, which strictly prohibits any attempt to study or decrypt the Poneglyphs.
+
+ Previous attempts to study the Poneglyphs have been constrained not only by political suppression, but also by the severe limitations of the available evidence. According to \citet{tamago1522survey}, only roughly thirty Poneglyphs exist in the world, leaving researchers with an extremely small corpus. These stones are scattered across distant and often dangerous locations, with some held by powerful pirate crews who have little incentive to permit scholarly access. More fundamentally, the inscriptions are written in an ancient script that survives in the knowledge of only a very small number of living individuals, making direct interpretation exceptionally difficult. As a result, research on the Poneglyphs remains fragmentary, inaccessible, and methodologically underdeveloped.
+
+In this study, we propose a low-resource computational approach to Poneglyph analysis that aims to accelerate the decipherment process under conditions of extreme data scarcity and limited inscriptional access. By combining multimodal sign representations with self-supervised learning, the proposed framework is designed to identify recurring structural patterns that may support subsequent historical and linguistic interpretation. More broadly, this work explores whether modern NLP methods can contribute meaningfully to the study of one of the world’s most politically sensitive and archaeologically inaccessible writing systems, ideally before the Marines arrive.
+\section{Related Work}
+One of the first systematic research emerged in Ohara, where \citet{clover_etal} undertook long-term secret study of the ancient script. Their work appears to have been the closest analogue to formal archaeological decipherment, relying on years of comparative scholarship rather than hereditary transmission. However, this line of inquiry was abruptly terminated by the World Government, who issued a Buster Call that destroyed Ohara after its scholars came too close to uncovering the historical truths preserved in the stones.
+
+Subsequent progress was therefore carried forward primarily by isolated survivors and exceptional individuals. \citet{nico_robin} having learned the script through the scholars of Ohara, remains the most active field researcher associated with direct Poneglyph reading in the present era. Her work differs from that of Ohara in that it is necessarily mobile, fragmentary, and conducted under continual political threat. In parallel, Kozuki Sukiyaki claims to be the second surviving living reader of the script, although his role has so far been more preservational than expeditionary.
+
+A distinct but methodologically unusual line of work is represented by \cite{roger_etal}. Although Roger reached the truth connected to the Poneglyphs, canon suggests that his success did not stem from ordinary linguistic decipherment alone. Rather, Roger’s ability to hear the ``Voice of All Things,'' combined with Oden’s direct literacy, enabled an alternative route to historical reconstruction. For this reason, Roger’s expedition is better understood as a hybrid interpretive framework than as a reproducible decipherment method.
+
+More recently, \citet{Vegapunk} appears to have reopened Poneglyph studies indirectly by learning from the salvaged documents and copies preserved after Ohara’s destruction. This constitutes an important shift from inscription-first analysis toward archive-mediated reconstruction. At the same time, other actors have pursued non-philological alternatives. Most notably, \citet{linlin_pudding} has treated the Three-Eye Tribe’s latent ability to access the ``Voice of All Things'' as a possible substitute for direct script literacy, effectively proposing an auxiliary sensory pathway to Poneglyph interpretation through Charlotte Pudding.
+
+Taken together, prior work suggests that progress on Poneglyph interpretation has historically depended on one of three rare conditions: hereditary transmission of literacy, concentrated archaeological scholarship, or exceptional extra-linguistic perception. What remains underexplored, however, is whether a systematic framework can be developed under realistic constraints of limited samples, incomplete access, and the near-total loss of the original speech community.
+\section{Methodology}
+Given the extremely limited number of available Poneglyph records, we do not model decipherment as a fully supervised translation task. Instead, we formulate it as a low-resource multimodal structure induction problem. Our objective is to learn sign representations that capture both visual similarity and contextual usage, allowing us to identify repeated formulae, sign classes, and candidate inscription templates.
+\subsection{Data Collecting and Preprocessing}
+\citet{nekomamushi_rubbing} introduced a method for printing a Poneglyph's content onto paper, which involves a technique similar to woodblock printing. Using the approach, we obtained records of seven disctinct Poneglyphs, of which the providers are anonymized due to safety reasons. 
+
+Given that Poneglyph inscriptions are arranged as visually distinct character blocks with relatively clear inter-symbol spacing, we adopt a gap-based segmentation procedure during preprocessing. After image rectification and contrast enhancement, each inscription is first segmented into lines using horizontal projection profiles. Within each line, vertical whitespace gaps are then used to identify candidate symbol boundaries. This produces a sequence of character-level image crops, which are subsequently normalized and mapped to a custom sign inventory for downstream analysis. While simple, this approach is well-suited to the block-like structure of the script and provides an effective first-pass transcription mechanism under low-resource conditions. 
+
+\subsection{Sign Extraction and Inventory Construction}
+Each Poneglyph rubbing is first segmented into line-level and character-level image blocks using gap-based projection heuristics, followed by manual verification in ambiguous cases. The resulting glyph crops are normalized and assigned provisional sign identities. Because carving variation may produce multiple surface forms of the same underlying symbol, visually similar glyphs are clustered to construct a canonical sign inventory with uncertainty-aware variant mappings. 
+
+\subsection{Multimodal Sign Encoding}
+For each sign token, we construct a hybrid representation consisting of the following (i) a visual embedding extracted from the glyph image and (ii) a learned symbolic embedding associated with its normalized sign identity. 
+Let the cropped image corresponding to the $i$-th sign token be denoted by
+\[
+X_i \in \mathbb{R}^{H \times W}.
+\]
+We first compute a visual embedding by passing the glyph image through a convolutional encoder followed by global average pooling:
+\[
+\tilde{v}_i = \mathrm{GAP}(\mathrm{CNN}(X_i)).
+\]
+The pooled visual feature is then linearly projected into a $d_v$-dimensional space:
+\[
+v_i = W_v \tilde{v}_i + b_v,
+\]
+where $v_i \in \mathbb{R}^{d_v}$.
+
+In parallel, let $z_i \in \{1, 2, \dots, |\mathcal{V}|\}$ denote the normalized sign identity of the $i$-th token, where $|\mathcal{V}|$ is the size of the sign inventory. We define a symbolic embedding matrix
+\[
+E_s \in \mathbb{R}^{|\mathcal{V}| \times d_s},
+\]
+and obtain the symbolic embedding of the token by lookup:
+\[
+s_i = E_s[z_i],
+\]
+where $s_i \in \mathbb{R}^{d_s}$.
+
+The visual and symbolic representations are then fused by concatenation:
+\[
+e_i = [v_i ; s_i],
+\]
+where $e_i \in \mathbb{R}^{d_v + d_s}$.
+Finally, the fused representation is projected into a shared multimodal space:
+\[
+u_i = \tanh(W_e e_i + b_e),
+\]
+where $u_i \in \mathbb{R}^{d}$ is the final hybrid representation used as input to the contextual encoder. 
+
+Our multimodal sign encoding design is conceptually motivated by prior work that integrates visual and symbolic information for glyph modeling and character representation learning, in an alternative reality \citep{chi2024mcgi,sun2019vcwe}.
+
+\subsection{Self-Supervised Training}
+To avoid reliance on unavailable translation labels, the encoder is trained using a set of self-supervised objectives designed to capture both local and global regularities in the Poneglyph corpus. Let an inscription be represented as a sequence of normalized sign tokens $(x_1, x_2, \dots, x_n)$, and let $(h_1, h_2, \dots, h_n)$ denote the corresponding contextualized representations produced by the encoder.
+
+First, we apply masked sign prediction, in which a subset of input signs is replaced with a special mask symbol and the model is trained to recover the original identities from the surrounding context, following the intuition of masked language modeling \citep{devlin2019bert}. For a masked position $i$, the prediction is defined as
+\[
+p(x_i \mid x_{\setminus i}) = \mathrm{softmax}(W_m h_i + b_m),
+\]
+and the corresponding loss is
+\[
+\mathcal{L}_{\mathrm{mask}} = - \sum_{i \in \mathcal{M}} \log p(x_i \mid x_{\setminus i}),
+\]
+where $\mathcal{M}$ denotes the set of masked positions. This objective encourages the model to learn contextual dependencies between neighboring signs.
+
+Second, we use span restoration by removing short contiguous subsequences rather than individual signs. Given a corrupted inscription $\tilde{x}$ in which a span $(x_j, \dots, x_{j+\ell})$ has been masked out, the model is trained to reconstruct the missing fragment. Compared with single-token masking, this objective better reflects the possibility that damaged or incomplete inscriptions may contain missing multi-sign segments, and is conceptually related to span-based pretraining and inscription restoration settings \citep{joshi2020spanbert, assael2022ithaca}. We denote the corresponding loss by $\mathcal{L}_{\mathrm{span}}$.
+
+Third, we introduce a contrastive objective to encourage signs appearing in similar local environments to obtain similar representations. Let $(h_i, h_i^{+})$ be a positive pair constructed from tokens or spans with comparable contextual usage, and let $\{h_i^{-}\}$ denote negative samples drawn from unrelated contexts. We optimize an InfoNCE-style objective \citep{oord2018cpc}
+\[
+\mathcal{L}_{\mathrm{con}} =
+- \log
+\frac{\exp(\mathrm{sim}(h_i,h_i^{+})/\tau)}
+{\exp(\mathrm{sim}(h_i,h_i^{+})/\tau) + \sum_{h_i^{-}} \exp(\mathrm{sim}(h_i,h_i^{-})/\tau)},
+\]
+where $\mathrm{sim}(\cdot,\cdot)$ denotes cosine similarity and $\tau$ is a temperature parameter. This objective encourages the representation space to reflect functional similarity rather than only surface identity.
+
+Finally, when coarse inscription-level metadata is available, we incorporate an auxiliary metadata prediction task. Let $g$ denote a pooled representation of the full inscription. The model predicts metadata labels such as Poneglyph type or discovery region via
+\[
+\hat{y} = \mathrm{softmax}(W_g g + b_g),
+\]
+with standard cross-entropy loss
+\[
+\mathcal{L}_{\mathrm{meta}} = - \sum_{c} y_c \log \hat{y}_c.
+\]
+This auxiliary objective encourages the encoder to capture broader inscription-level structure in addition to local sign dependencies, in a manner loosely inspired by ancient-inscription models that jointly learn restoration and attribution tasks \citep{assael2022ithaca}.
+
+The final training objective is a weighted combination of the above components:
+\[
+\mathcal{L} = \lambda_1 \mathcal{L}_{\mathrm{mask}} + \lambda_2 \mathcal{L}_{\mathrm{span}} + \lambda_3 \mathcal{L}_{\mathrm{con}} + \lambda_4 \mathcal{L}_{\mathrm{meta}},
+\]
+where $\lambda_1, \lambda_2, \lambda_3,$ and $\lambda_4$ control the relative contribution of each task.
+\subsection{Hypothesis Induction}
+After training, the learned representations are analyzed to identify repeated subsequences, structurally parallel inscription segments, and clusters of signs with comparable contextual behavior. These outputs are treated not as direct translations, but as ranked computational hypotheses that support expert interpretation of the Poneglyph corpus under severe low-resource conditions.
+
+The learned representations yielded several stable cross-inscriptional regularities, including repeated formulaic openings, position-sensitive sign clusters, and structurally parallel segments across geographically distant Poneglyphs. When combined with inscription-level metadata and expert-guided alignment, these patterns enabled the recovery of a coherent semantic hypothesis for one previously unresolved historical Poneglyph. Notably, the resulting interpretation exhibits strong internal consistency with independent historical accounts, known geospatial references, and prior archaeological expectations regarding the Void Century. 
+
+The implications of this finding are profound. Most significantly, the aligned reconstruction indicates that the event in question may have involved
+
+\section{Conclusion}
+This study proposed a low-resource multimodal framework for the structural analysis of Poneglyph inscriptions, integrating sign-level visual representations, symbolic embeddings, and self-supervised contextual learning. While the results provide preliminary evidence that computational methods can recover meaningful cross-inscriptional regularities, the broader historical interpretation remains incomplete.
+
+Unfortunately, the present investigation was interrupted before the recovered semantic hypothesis could be fully documented and verified. Shortly after the alignment of Poneglyphs 1, 3, and 5, a Buster Call was issued against the research site, resulting in the loss of primary notes, intermediate transliterations, and most of the working manuscript. The lead author has not been seen since.
+
+Consequently, the findings reported here should be regarded as suggestive rather than conclusive. Future work may attempt to reconstruct the missing analysis, provided that any surviving copies of the rubbings, codebase, and annotation records can be recovered from the debris.
+
+\section{Limitations}
+Several limitations should be acknowledged. First, the available corpus remains extremely small, consisting of only a small number of accessible Poneglyph records. This severely constrains the statistical reliability of the learned representations and limits the extent to which recurring sign patterns can be generalized across the broader, largely unavailable corpus. Second, sign normalization remains imperfect. Although visually similar glyphs were clustered and manually reviewed, it is possible that certain variants were incorrectly merged or split, introducing noise into the symbolic inventory.
+
+Third, the absence of gold-standard transliterations or translations means that all semantic interpretations remain necessarily indirect. The proposed framework is therefore better understood as a tool for structural hypothesis generation than as a definitive decipherment system. In addition, the available sample is likely affected by selection bias, as the analyzed inscriptions were obtained opportunistically rather than through controlled archaeological access. This raises the possibility that the observed regularities may not be representative of the full Poneglyph corpus.
+
+Finally, the study was subject to substantial non-methodological disruption. Shortly after the highest-confidence reconstruction was obtained, the research site was destroyed during a Marine-issued Buster Call. As a result, portions of the intermediate annotations, alignment notes, and interpretive records were lost before the full semantic analysis could be archived. The disappearance of the lead author further prevented post hoc verification of several key hypotheses. Consequently, while the present findings provide promising evidence for the feasibility of computational Poneglyph analysis, the final interpretation should be regarded as provisional.
+\section{Acknowledgement}
+This study did not receive any funding by the World Government.
+\bibliographystyle{acl_natbib}
+\bibliography{references}
+\end{document}
